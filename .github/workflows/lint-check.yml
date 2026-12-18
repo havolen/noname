@@ -2,28 +2,22 @@ name: Lint Check
 
 on:
   pull_request:
-    branches: [main]
-    types: [opened, synchronize, reopened, edited]
+    branches: [main, next]
 
 jobs:
-  pr-title:
-    name: PR Title Check
+  lint:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v6
-
-      - name: Install commit-check
-        run: python -m pip install commit-check==2.11.1
-
-      - name: Check PR title
-        env:
-          PR_TITLE: ${{ github.event.pull_request.title }}
-        run: printf '%s\n' "$PR_TITLE" | commit-check --message --no-banner
-
-  eslint:
-    name: ESLint Check
-    runs-on: ubuntu-latest
+    env:
+      BASE_REF: ${{ github.base_ref || 'main' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: ESLint Check
+            script: lint
+          - name: Prettier Check
+            script: lint:prettier
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -31,7 +25,7 @@ jobs:
           fetch-depth: 1
 
       - name: Fetch base branch (shallow)
-        run: git fetch --no-tags --depth=1 origin ${{ github.base_ref }}:${{ github.base_ref }}
+        run: git fetch --no-tags --depth=1 origin "$BASE_REF:$BASE_REF"
 
       - name: Install pnpm
         uses: pnpm/action-setup@v5
@@ -48,5 +42,5 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --ignore-scripts
 
-      - name: Run ESLint
-        run: pnpm --filter "...[${{ github.base_ref }}]" --filter "!./" lint
+      - name: Run ${{ matrix.name }}
+        run: pnpm --filter "...[$BASE_REF]" --filter "!./" run --if-present ${{ matrix.script }}

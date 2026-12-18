@@ -300,7 +300,7 @@ const skills = {
 		},
 		direct: true,
 		async content(event, trigger, player) {
-			let result = await player.moveCard(get.prompt2(event.name)).set("logSkill", event.name).forResult();
+			let result = await player.moveCard(get.prompt2(event.name)).set("nojudge", true).set("logSkill", event.name).forResult();
 			if (!result?.bool) {
 				return;
 			}
@@ -528,7 +528,7 @@ const skills = {
 				} else {
 					let result = await target
 						.chooseControl({
-							prompt: "乞施：请选择一项",
+							prompt: "挟众：请选择一项",
 							choiceList: ["摸两张牌并失去1点体力", "将两张牌当【杀】使用"],
 							ai() {
 								const player = get.player();
@@ -566,7 +566,7 @@ const skills = {
 					}
 					const next = target.chooseToUse();
 					next.set("_backupevent", "sxrmxiezhong_backup");
-					next.set("openskilldialog", `###乞施###请将两张牌当作【杀】使用`);
+					next.set("openskilldialog", `###挟众###请将两张牌当作【杀】使用`);
 					next.backup("sxrmxiezhong_backup");
 					next.set("norestore", true);
 					next.set("custom", {
@@ -589,7 +589,6 @@ const skills = {
 						const { targets } = get.event();
 						return !targets?.includes(target);
 					},
-					forced: true,
 					ai(target) {
 						const player = get.player();
 						const att = get.attitude(player, target);
@@ -635,7 +634,7 @@ const skills = {
 					}
 					const next = target.chooseToUse();
 					next.set("_backupevent", "sxrmxiezhong_backup");
-					next.set("openskilldialog", `###乞施###请将两张牌当作【杀】使用`);
+					next.set("openskilldialog", `###挟众###请将两张牌当作【杀】使用`);
 					next.backup("sxrmxiezhong_backup");
 					next.set("norestore", true);
 					next.set("custom", {
@@ -699,7 +698,7 @@ const skills = {
 				if (evt.name == "lose" && evt.player != player && evt.position === ui.discardPile) {
 					cards.addArray(evt.cards);
 				} else if (evt.name == "cardsDiscard") {
-					for (const current of game.filterPlayer()) {
+					for (const current of game.filterPlayer2()) {
 						if (current != player) {
 							cards.addArray(evt.getd(current, "cards2"));
 						}
@@ -1127,7 +1126,7 @@ const skills = {
 						forced: true,
 						ai(button) {
 							const { player, target } = get.event();
-							return -target.getUseValue({ name: button.link[2], nature: button.link[3] });
+							return target.getUseValue({ name: button.link[2], nature: button.link[3] }) * get.sgnAttitude(player, target);
 						},
 					})
 					.set("target", targetx)
@@ -1815,10 +1814,9 @@ const skills = {
 	//曼巴
 	//关羽
 	sxrmhanguo: {
-		audio: 2,
-		trigger: {
-			global: "roundStart",
-		},
+		audio: 3,
+		logAudio: () => 2,
+		trigger: { global: "roundStart" },
 		filter(event, player) {
 			const targets = get.info("sxrmhanguo").getSelected(player);
 			return game.hasPlayer(current => !targets.includes(current));
@@ -1874,9 +1872,8 @@ const skills = {
 			effect: {
 				charlotte: true,
 				audio: "sxrmhanguo",
-				trigger: {
-					source: "damageSource",
-				},
+				logAudio: () => ["sxrmhanguo3.mp3"],
+				trigger: { source: "damageSource" },
 				filter(event, player) {
 					if (event.card?.name != "sha" || !event.player?.isIn()) {
 						return false;
@@ -2025,9 +2022,7 @@ const skills = {
 	},
 	sxrmweiwo: {
 		audio: 2,
-		trigger: {
-			player: "phaseJieshuBegin",
-		},
+		trigger: { player: "phaseJieshuBegin" },
 		limited: true,
 		skillAnimation: true,
 		animationColor: "fire",
@@ -2055,7 +2050,7 @@ const skills = {
 					},
 				})
 				.forResult();
-			if (result.bool) {
+			if (result?.bool && result.targets?.length && result.links?.length) {
 				event.result = {
 					bool: true,
 					targets: result.targets,
@@ -2287,10 +2282,8 @@ const skills = {
 				}
 			},
 		},
-		audio: "wushen",
-		trigger: {
-			player: "useCard",
-		},
+		audio: 2,
+		trigger: { player: "useCard" },
 		forced: true,
 		filter(event, player) {
 			return !event.audioed && event.card.name == "sha" && get.suit(event.card) == "heart";
@@ -2534,6 +2527,7 @@ const skills = {
 			return 15 - get.value(card);
 		},
 		ai: {
+			combo: "sxrmsuwu",
 			save: true,
 			order(item, player) {
 				const num = game.filterPlayer(current => player != current).reduce((sum, current) => sum + current.countConnectedCards() * -get.sgnAttitude(player, current), 0);
@@ -2555,7 +2549,6 @@ const skills = {
 			return game.hasPlayer(current => current != player && player.canUse(card, current));
 		},
 		async cost(event, trigger, player) {
-			const card = new lib.element.VCard({ name: "huogong", isCard: true });
 			event.result = await player
 				.chooseTarget(
 					get.prompt2(event.skill),
@@ -2565,7 +2558,7 @@ const skills = {
 					},
 					[1, 4]
 				)
-				.set("huogong", card)
+				.set("huogong", get.autoViewAs({ name: "huogong", isCard: true, storage: { sxrmhuoe: true } }, []))
 				.set("ai", target => {
 					const { huogong, player } = get.event();
 					return get.effect(target, huogong, player, player);
@@ -2573,17 +2566,30 @@ const skills = {
 				.forResult();
 		},
 		async content(event, trigger, player) {
-			const card = new lib.element.VCard({ name: "huogong", isCard: true, storage: { huoe: true } }),
+			const card = get.autoViewAs({ name: "huogong", isCard: true, storage: { sxrmhuoe: true } }, []),
 				targets = event.targets;
 			player.addTempSkill("sxrmhuoe_effect");
 			const next = player.useCard(card, targets);
 			await next;
 			player.removeSkill("sxrmhuoe_effect");
+			const names = ["huogong", "useCard"];
 			const cards = game
 				.getGlobalHistory("everything", evt => {
-					return evt.name == "showCards" && evt.getParent(evtx => evtx == next, true);
+					if (evt.name !== "showCards") {
+						return false;
+					}
+					for (const i in names) {
+						const evtx = evt.getParent(Number(i) + 1);
+						if (evtx.name !== names[i] || evtx.player !== player) {
+							return false;
+						} else if (evtx.name === "useCard" && evtx !== next) {
+							return false;
+						}
+					}
+					return true;
 				})
-				.reduce((arr, evt) => arr.concat(evt.cards ?? []), []);
+				.reduce((arr, evt) => arr.concat(evt.cards ?? []), [])
+				.unique();
 			if (!cards.length) {
 				return;
 			}
@@ -2604,14 +2610,31 @@ const skills = {
 						owner = get.owner(card);
 					if (!owner) {
 						await target.gain(card, "gain2");
-					} else if (target != owner) {
-						await owner.give(card, target, true);
+					} else if (target !== owner) {
+						await target.gain(card, owner, "give");
 					}
 				}
 			}
 			if (num < 13) {
 				await player.loseHp();
 			}
+		},
+		ai: {
+			effect: {
+				player(card, player, target, result1) {
+					if (card.name !== "huogong" || !card.storage?.sxrmhuoe) {
+						return;
+					}
+					if (player === target || get.attitude(player, target) > 0 || !target.hasCards("h")) {
+						return;
+					}
+					if (result1 < 0) {
+						return -1;
+					} else if (result1 === 0) {
+						return [1, 1];
+					}
+				},
+			},
 		},
 		subSkill: {
 			effect: {
@@ -2621,7 +2644,7 @@ const skills = {
 				charlotte: true,
 				filter(event, player) {
 					const evt = event.getParent();
-					return evt.name == "huogong" && evt.card?.storage?.huoe;
+					return evt.name == "huogong" && evt.card?.storage?.sxrmhuoe;
 				},
 				async cost(event, trigger, player) {
 					if (
@@ -2835,16 +2858,21 @@ const skills = {
 			if (result?.winner) {
 				const winner = result.winner,
 					loser = [player, target].find(current => current != winner);
-				const dialog = ui.create.dialog("谄谀：是否交换其中一种颜色或类别的所有手牌？", "你的手牌", winner.getCards("h"), `${get.translation(loser)}的手牌`, loser.getCards("h"));
+				const dialog = [`###谄谀###<div class='text center'>你可以交换你与${get.translation(loser)}其中一种颜色或类别的所有手牌</div>`, `你的手牌`, winner.getCards("h"), `${get.translation(loser)}的手牌`, loser.getCards("h")];
+				const list1 = Object.keys(lib.color).filter(color => [winner, loser].some(current => current.hasCards("h", card => get.color(card) == color)));
+				const list2 = lib.inpile
+					.map(name => get.type2(name))
+					.toUniqued()
+					.filter(type => [winner, loser].some(current => current.hasCards("h", card => get.type2(card) == type)));
 				const result2 = await winner
-					.chooseControl("red", "black", "basic", "equip", "trick", "cancel2")
+					.chooseControl(list1.concat(list2), "cancel2")
 					.set("dialog", dialog)
 					.set("ai", () => get.event().resultx)
 					.set(
 						"resultx",
 						(() => {
 							const getFilter = (card, key) => {
-								if (["red", "black"].includes(key)) {
+								if (list1.includes(key)) {
 									return get.color(card) == key;
 								}
 								return get.type2(card) == key;
@@ -2868,7 +2896,7 @@ const skills = {
 								}
 								return sum2 - sum1;
 							};
-							return ["red", "black", "basic", "equip", "trick", "cancel2"].maxBy(getV);
+							return list1.addArray([list2, "cancel2"]).maxBy(getV);
 						})()
 					)
 					.forResult();
@@ -2876,7 +2904,7 @@ const skills = {
 					const control = result2.control,
 						getC = current => {
 							return current.getCards("h", card => {
-								if (["red", "black"].includes(control)) {
+								if (list1.includes(control)) {
 									return get.color(card) == control;
 								}
 								return get.type2(card) == control;
@@ -3227,7 +3255,7 @@ const skills = {
 		},
 	},
 	//疑包
-	//曹操 -by.柴油鹿鹿
+	//曹操
 	sxrmkuxin: {
 		audio: 2,
 		trigger: { player: "damageEnd" },
@@ -3852,7 +3880,6 @@ const skills = {
 		filter(event, player) {
 			return player.countCards("hes") >= 2;
 		},
-		audio: true,
 		prompt: "将两张牌当刺【杀】使用或打出",
 		async precontent(event, trigger, player) {
 			player
@@ -4112,9 +4139,7 @@ const skills = {
 	//伏寿
 	sxrmmitu: {
 		audio: 2,
-		trigger: {
-			player: "phaseZhunbeiBegin",
-		},
+		trigger: { player: "phaseZhunbeiBegin" },
 		filter(event, player) {
 			return game.hasPlayer(current => current.isDamaged());
 		},
@@ -4141,6 +4166,7 @@ const skills = {
 				target.addTempSkill("sxrmmitu_ai", "phaseChange");
 			}
 			for (const target of event.targets) {
+				if (!player.isIn()) return;
 				if (!game.hasPlayer(current => target.canCompare(current))) {
 					continue;
 				}
@@ -4577,19 +4603,29 @@ const skills = {
 			}
 		},
 		ai: {
-			order: 3,
+			order(skill, player) {
+				//场上存在至少两名态度较为明确的角色才考虑发动技能
+				if (game.countPlayer(current => current !== player && get.attitude(player, current) !== 0) > 1) {
+					return 1;
+				}
+				return 0;
+			},
 			result: {
-				target(player, target) {
-					if (target == player) {
-						return 0.1;
-					}
-					return -2;
-				},
 				player(player, target) {
 					if (player.hp > 2 && player.countCards("h") > 2) {
 						return 1;
 					}
 					return 0;
+				},
+				target(player, target) {
+					//尽量不选择态度不明的角色
+					if (get.attitude(player, target) === 0) {
+						return 0;
+					}
+					if (target == player) {
+						return 0.1;
+					}
+					return -2;
 				},
 			},
 		},

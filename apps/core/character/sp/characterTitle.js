@@ -1,12 +1,16 @@
 export default {
-	//ol_huangfusong: "",
+	ol_xushao: "舆渊评龙",
+	tangtang: "伊侍佐佑",
+	wangai: "流水行云",
+	ol_huangfusong: "汤雪折枯",
 	ol_caojinyu: "春秋盈昃",
-	//pangji: "",
+	pangji: "妄画蛇足",
 	ol_dongguiren: "衣雪宫柳",
 	ol_liuye: "算谋励樑",
 	ol_cuiyan: "时乎时乎",
 	//ol_yangfeng: "忠勇半途", //暂无称号
-	//ol_caizhenji: "舍心顾复", //暂无称号
+	ol_caizhenji: "半翳春晖",
+	ol_sunhanhua: "不羁尘",
 	sunyuan: "仗钺临戎", //暂无称号
 	ol_lvlingqi: "红袖仗钺",
 	zhangren: "索命神射",
@@ -185,7 +189,7 @@ export default {
 	yadan: "西羌相",
 	ol_peixiu: "玄静守真",
 	caimao: "蛟海腾云",
-	ol_jiangwan: "遐雁归迩",
+	ol_jiangwan: "社稷之器",
 	mawan: "驱率羌胡",
 	budugen: "秋城雁阵",
 	caoteng: "魏高帝",
@@ -238,5 +242,5 @@ export default {
 	caoxiancaohua: "与君化木",
 	tengfanglan: "铃兰凋落",
 	wangcan: "七子之冠冕",
-	//ol_duanwei: "还没出，我不知道",
+	ol_duanwei: "凉国之英",
 };
